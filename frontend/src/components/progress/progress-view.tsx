@@ -12,12 +12,12 @@ import { useHydrated } from "@/hooks/use-hydrated";
 // TEST DATA: hard-coded copies of the project cards' numbers, to try the page out. Replace with real
 // per-project counts before relying on it.
 const FOLDERS = [
-  { name: "Youtube Playlist", completed: 40, total: 58 },
-  { name: "Backhand rear court", completed: 23, total: 23 },
+  { name: "Youtube Playlist", completed: 44, total: 58 },
+  { name: "Backhand rear court", completed: 41, total: 41 },
   { name: "OverHead", completed: 11, total: 11 },
   { name: "Backhand front", completed: 125, total: 158 },
-  { name: "Forehand Front", completed: 200, total: 238 },
-  { name: "Forehand Rear", completed: 58, total: 58 },
+  { name: "Forehand Front", completed: 210, total: 259 },
+  { name: "Forehand Rear", completed: 72, total: 119 },
 ];
 
 /** The Progress tab: how many videos are done in total and in each folder. For the team and coaches (the

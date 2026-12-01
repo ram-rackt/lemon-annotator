@@ -14,9 +14,9 @@ import { useHydrated } from "@/hooks/use-hydrated";
 const FOLDERS = [
   { name: "Youtube Playlist", completed: 44, total: 58 },
   { name: "Backhand rear court", completed: 41, total: 41 },
-  { name: "OverHead", completed: 11, total: 11 },
-  { name: "Backhand front", completed: 125, total: 158 },
-  { name: "Forehand Front", completed: 210, total: 259 },
+  { name: "OverHead", completed: 7, total: 7 },
+  { name: "Backhand front", completed: 127, total: 158 },
+  { name: "Forehand Front", completed: 175, total: 175 },
   { name: "Forehand Rear", completed: 72, total: 119 },
 ];
 

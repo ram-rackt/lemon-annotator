@@ -15,9 +15,9 @@ const FOLDERS = [
   { name: "Youtube Playlist", completed: 44, total: 58 },
   { name: "Backhand rear court", completed: 41, total: 41 },
   { name: "OverHead", completed: 7, total: 7 },
-  { name: "Backhand front", completed: 127, total: 158 },
+  { name: "Backhand front", completed: 128, total: 158 },
   { name: "Forehand Front", completed: 175, total: 175 },
-  { name: "Forehand Rear", completed: 72, total: 119 },
+  { name: "Forehand Rear", completed: 118, total: 118 },
 ];
 
 /** The Progress tab: how many videos are done in total and in each folder. For the team and coaches (the

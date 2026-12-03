@@ -1,6 +1,7 @@
 "use client";
 
 import { Crosshair, SquareDashed, PanelRightClose, Pencil, Save, SkipForward, Trash2, X } from "lucide-react";
+import { useCallback } from "react";
 
 import { type DraftBox, onFrame } from "@/components/annotate/box-layer";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ import {
   toggledValue,
   videoFields,
 } from "@/lib/schema";
-import { type TimeStore, useCurrentTime } from "@/lib/time-store";
+import { type TimeStore, useCurrentTime, useTimeSelector } from "@/lib/time-store";
 import type { AnnotationEvent, LabelSchema, LabelValue, SchemaField } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,8 @@ interface Props {
   onRemoveBox: () => void;
   onGoToBox: (time: number) => void;
   editing: { event: AnnotationEvent; index: number } | null;
+  /** The edited event's time as changed in the timeline (null: not editing). */
+  editTime: number | null;
   prefs: PanelPrefs;
   onPrefsChange: (prefs: PanelPrefs) => void;
   disabled: boolean;
@@ -102,7 +105,7 @@ export function TaggingPanel(props: Props) {
             <Pencil className="size-3.5 text-blue-500" />
             Editing event #{editing.index + 1}
             <span className="font-mono text-xs font-normal text-muted-foreground">
-              @ {formatTime(editing.event.timestamp)}
+              @ {formatTime(props.editTime ?? editing.event.timestamp)}
             </span>
           </div>
         ) : (
@@ -257,7 +260,8 @@ export function TaggingPanel(props: Props) {
         {editing ? (
           <div className="grid gap-2">
             <Button size="lg" onClick={props.onUpdate} disabled={disabled} className="w-full">
-              <Save /> Update event
+              <Save />
+              <UpdateLabel timeStore={props.timeStore} fps={props.fps} at={props.editTime ?? editing.event.timestamp} />
               <Kbd className="ml-auto bg-primary-foreground/15 text-primary-foreground">↵</Kbd>
             </Button>
             <div className="grid grid-cols-2 gap-2">
@@ -495,6 +499,19 @@ function BoxField({
         </Button>
       )}
     </div>
+  );
+}
+
+/** "Update event", or, once the playhead is on another frame, the time Enter will move the event to. */
+function UpdateLabel({ timeStore, fps, at }: { timeStore: TimeStore; fps: number; at: number }) {
+  const selector = useCallback((t: number) => (Math.abs(t - at) >= 0.5 / fps ? formatTime(t) : null), [at, fps]);
+  const moveTo = useTimeSelector(timeStore, selector);
+  return moveTo ? (
+    <span>
+      Update &amp; move to <span className="font-mono tabular-nums">{moveTo}</span>
+    </span>
+  ) : (
+    <span>Update event</span>
   );
 }
 

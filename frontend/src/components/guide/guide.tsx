@@ -3,10 +3,12 @@ import {
   BookOpen,
   Cloud,
   Download,
+  Flag,
   FolderPlus,
   Info,
   Keyboard,
   Lightbulb,
+  ListVideo,
   PlayCircle,
   Tags,
 } from "lucide-react";
@@ -20,7 +22,9 @@ const STEPS = [
   { id: "storage", title: "Connect cloud storage", icon: Cloud },
   { id: "schema", title: "Set up the label schema", icon: Tags },
   { id: "annotate", title: "Annotate videos", icon: PlayCircle },
-  { id: "export", title: "Review and export", icon: Download },
+  { id: "queue", title: "Work through the queue", icon: ListVideo },
+  { id: "review", title: "Coach review", icon: Flag },
+  { id: "export", title: "Export", icon: Download },
 ] as const;
 
 /** The Guide tab: the shortest path from an empty project to exported annotations. */
@@ -74,7 +78,16 @@ export function Guide() {
                 like, a short description. A project is one folder of videos plus the labels you record for them, so
                 make one per set of footage you annotate the same way (for example, one per shot type).
               </p>
-              <Note>Your projects are shared with your team. People outside it don&apos;t see them.</Note>
+              <Note>
+                Projects live in your workspace. If you&apos;re part of a team, everyone in it sees the same projects,
+                queue and progress; otherwise your workspace is private to you. Jump to any project from anywhere with
+                the search box in the top bar (
+                <KbdGroup>
+                  <Kbd>Ctrl</Kbd>
+                  <Kbd>K</Kbd>
+                </KbdGroup>
+                ).
+              </Note>
             </Step>
 
             <Step index={1}>
@@ -111,8 +124,9 @@ export function Guide() {
               <Note>
                 Only <code className="font-mono text-[13px]">.mp4</code> and{" "}
                 <code className="font-mono text-[13px]">.mov</code> files are listed, including those in sub-folders.
-                Lemon reads the bucket only when you sync, so sync again after adding or removing videos. Once a project
-                has annotations, its bucket can&apos;t be changed: create a new project instead.
+                Lemon reads the bucket only when you sync, so after adding or removing videos press{" "}
+                <strong>Sync storage</strong> again (or ↻ on the queue). Once a project has annotations, its bucket
+                can&apos;t be changed: create a new project instead.
               </Note>
             </Step>
 
@@ -127,71 +141,152 @@ export function Guide() {
                 </Concept>
                 <Concept term="Attributes">
                   Extra details to fill in. Pick a type: <strong>Checkbox</strong> (yes or no), <strong>Choices</strong>{" "}
-                  (a visible list), <strong>Dropdown</strong> (one value) or <strong>Text</strong>.
+                  (a visible list, one or several), <strong>Dropdown</strong> (one value) or <strong>Text</strong>.
                 </Concept>
-                <Concept term="Whole video">Answered once per video, such as camera angle or lighting.</Concept>
+                <Concept term="Whole video">
+                  Answered once per video, such as shot type, camera angle or verdict.
+                </Concept>
                 <Concept term="Each timestamp">
                   Answered for every moment you capture, such as forehand or backhand.
                 </Concept>
               </dl>
               <p>
                 Tick <strong>Required before capture</strong> on anything that must never be left empty, then click{" "}
-                <strong>Save schema</strong>. You can change the schema later; existing answers are kept.
+                <strong>Save schema</strong>. A required whole-video answer must be filled in before{" "}
+                <strong>Save &amp; Next</strong>. You can change the schema later; existing answers are kept.
               </p>
               <Note icon={Lightbulb}>
-                To send videos to a coach, add a whole-video attribute named <strong>Flagged for Review</strong> with
-                the options <strong>true</strong> and <strong>false</strong>. Videos set to true appear under{" "}
-                <strong>Coach review</strong>. Already have a Label Studio config? Paste it in the <strong>Code</strong>{" "}
-                tab.
+                Add a whole-video <strong>Flagged for Review</strong> attribute to send videos to a coach (see{" "}
+                <a href="#review" className="font-medium text-foreground underline underline-offset-2">
+                  Coach review
+                </a>
+                ). Already have a Label Studio config? Paste it in the <strong>Code</strong> tab.
               </Note>
             </Step>
 
             <Step index={3}>
               <p>
                 Open the project&apos;s <strong>Annotate</strong> tab. The queue of videos is on the left, the player in
-                the middle and the tagging panel on the right.
+                the middle with the timeline of captured moments under it, and the labels panel on the right.
               </p>
               <ol className="grid gap-2.5">
                 <Item n={1}>
-                  Play the video with <Kbd>Space</Kbd>. Step frame by frame with <Kbd>←</Kbd> and <Kbd>→</Kbd>.
+                  Play the video with <Kbd>Space</Kbd>. Step frame by frame with <Kbd>←</Kbd> and <Kbd>→</Kbd>, jump a
+                  second with <Kbd>Shift</Kbd> + <Kbd>←</Kbd> / <Kbd>→</Kbd>, or skip back and forward with <Kbd>J</Kbd>{" "}
+                  and <Kbd>L</Kbd>. <Kbd>[</Kbd> and <Kbd>]</Kbd> change the speed.
                 </Item>
                 <Item n={2}>
-                  At each moment that matters, press <Kbd>Enter</Kbd> to capture the timestamp, then choose its event
-                  type and attributes in the panel.
+                  At each moment that matters, choose its event type and attributes in the panel, then press{" "}
+                  <Kbd>Enter</Kbd> (or <strong>Capture Current Timestamp</strong>). <Kbd>1</Kbd>–<Kbd>9</Kbd> tick the
+                  first nine options and <Kbd>Shift</Kbd> + <Kbd>1</Kbd>–<Kbd>9</Kbd> pick the event type. Switches at
+                  the bottom of the panel can pause the video on each capture, or keep the values for the next one.
                 </Item>
                 <Item n={3}>
                   To mark where something is in the frame, press <Kbd>B</Kbd> (or the box button under the video): the
                   video pauses and you drag a box on it. Move it, or drag its corners or sides to adjust, then press{" "}
                   <Kbd>Enter</Kbd>. The box is saved with that timestamp, its labels and note. To mark several things on
                   the same frame, press <Kbd>B</Kbd> again: the box is saved and a new one, in another colour, starts on
-                  that frame. Click any box to edit it (or pick it in the timeline), and delete it from the timeline.
+                  that frame.
                 </Item>
-                <Item n={4}>Fill in the whole-video answers once for the video.</Item>
+                <Item n={4}>
+                  To fix a moment, click it in the timeline (or its marker on the scrubber, or its box). Change its
+                  labels, then press <Kbd>Enter</Kbd> or <strong>Update event</strong>. To change its time, either scrub
+                  to the right moment and press <Kbd>Enter</Kbd> (the button then reads{" "}
+                  <strong>Update &amp; move to…</strong>), or type a new time such as{" "}
+                  <code className="font-mono text-[13px]">03:10.500</code> into its row in the timeline and press{" "}
+                  <Kbd>Enter</Kbd>. <Kbd>Esc</Kbd> cancels the edit and <Kbd>Delete</Kbd> removes the moment.
+                </Item>
                 <Item n={5}>
+                  Fill in the whole-video answers once for the video. Made a mistake?{" "}
+                  <KbdGroup>
+                    <Kbd>Ctrl</Kbd>
+                    <Kbd>Z</Kbd>
+                  </KbdGroup>{" "}
+                  undoes changes to the moments, answers and boxes, and{" "}
+                  <KbdGroup>
+                    <Kbd>Ctrl</Kbd>
+                    <Kbd>Y</Kbd>
+                  </KbdGroup>{" "}
+                  redoes them.
+                </Item>
+                <Item n={6}>
                   Press{" "}
                   <KbdGroup>
                     <Kbd>Ctrl</Kbd>
                     <Kbd>Enter</Kbd>
                   </KbdGroup>{" "}
-                  for <strong>Save &amp; Next</strong>: the video is marked completed and the next one opens.
+                  for <strong>Save &amp; Next</strong>: the video is marked completed and the next unfinished one opens.
                 </Item>
               </ol>
               <Note>
-                Your work saves automatically a moment after each change. If a teammate saves the same video at the same
-                time, Lemon asks which version to keep; nothing is overwritten silently.
+                Your work saves automatically a moment after each change. <Kbd>Q</Kbd> and <Kbd>T</Kbd> hide or show the
+                queue and the labels panel when you want a bigger player.
               </Note>
             </Step>
 
             <Step index={4}>
               <p>
-                Flagged videos are listed under <strong>Coach review</strong>. A coach opens one, makes any changes and
-                presses <strong>Done reviewing</strong>.
+                The queue lists every video found by the latest sync, with its status (not started, in progress or
+                completed) and number of moments. Filter it by <strong>To do</strong> or <strong>Done</strong>, or type
+                part of a name to find a video.
+              </p>
+              <ul className="grid gap-2.5">
+                <Bullet>
+                  <strong>Working together:</strong> the queue shows who is on which video, and the player tells you
+                  when someone else is on yours. It refreshes every 15 seconds and when you return to the tab.
+                </Bullet>
+                <Bullet>
+                  <strong>Right-click a video</strong> to view its details, copy its S3 address, open it in a new tab,
+                  clear its annotations or delete it from the project.
+                </Bullet>
+                <Bullet>
+                  <strong>Several at once:</strong> press the select button at the top of the queue, or <Kbd>Ctrl</Kbd>
+                  +click a video (<Kbd>Shift</Kbd>+click selects a range). Then use <strong>Clear</strong> or{" "}
+                  <strong>Delete</strong> in the bar above the list.
+                </Bullet>
+                <Bullet>
+                  <strong>Deleting</strong> takes a video out of the queue and the export for everyone; the file stays
+                  in S3. Press <strong>Undo</strong> on the message, or restore it later under{" "}
+                  <Path>Settings › General › Deleted videos</Path>.
+                </Bullet>
+              </ul>
+              <Note>
+                If a teammate saves the same video while you&apos;re editing it, nothing is overwritten: Lemon asks
+                whether to <strong>Load theirs</strong> or <strong>Keep mine</strong>. Clearing or deleting skips any
+                video someone saved after you last saw it, and tells you which.
+              </Note>
+            </Step>
+
+            <Step index={5}>
+              <p>
+                Give the schema a whole-video attribute that flags a video for review: a <strong>Checkbox</strong>, or{" "}
+                <strong>Choices</strong> with the options <strong>true</strong> and <strong>false</strong> (or yes and
+                no). One with &ldquo;review&rdquo; in its name, such as <strong>Flagged for Review</strong>, is used
+                automatically; pick another under <Path>Settings › General › Coach review field</Path>.
               </p>
               <p>
-                When you&apos;re ready, click <strong>Export Project JSON</strong> at the top of the project. The file
-                lists every video in the folder with its S3 address, its whole-video answers and each captured moment
-                with its time, frame, attributes, note and box.
+                Videos flagged this way appear under <strong>Coach review</strong> in the top bar, grouped by project
+                and most recently saved first. They stay in the queue too. The coach opens one, makes any changes and
+                presses <strong>Done reviewing</strong>: the flag is cleared, the video is saved and the next flagged
+                one opens. <strong>Done</strong> on the list does the same without opening it.
               </p>
+              <Note>
+                Everyone sees the flagged videos of their own workspace. Coaches see them from every workspace, but only
+                the flagged videos: no other videos, settings or storage details.
+              </Note>
+            </Step>
+
+            <Step index={6}>
+              <p>
+                When you&apos;re ready, click <strong>Export Project JSON</strong> at the top of the project. Unsaved
+                changes are saved first. The file lists every video in the folder, annotated or not, with its S3
+                address, its whole-video answers and each captured moment with its time, frame, attributes, note and
+                box. A copy of every export is kept, too.
+              </p>
+              <Note icon={Lightbulb}>
+                For teams, <strong>Projects</strong> also shows <strong>Completed videos by shot type</strong> across
+                your projects, counted from a whole-video attribute named <strong>Shot Type</strong>.
+              </Note>
             </Step>
 
             <section id="shortcuts" className="scroll-mt-8 rounded-2xl border bg-muted/20 p-6 sm:p-8">
@@ -226,13 +321,17 @@ export function Guide() {
 const SHORTCUTS: [string[], string][] = [
   [["Space"], "Play / pause"],
   [["←", "→"], "Previous / next frame"],
-  [["Enter"], "Capture timestamp"],
+  [["J", "L"], "Skip back / forward"],
+  [["Enter"], "Capture, or update the event (at the playhead)"],
   [["B"], "Draw a bounding box"],
-  [["Ctrl", "Z"], "Undo (Ctrl + Y redoes)"],
+  [["Esc"], "Cancel editing"],
   [["1–9"], "Toggle checkbox or option"],
+  [["Shift", "1–9"], "Set event type"],
+  [["Ctrl", "Z"], "Undo (Ctrl + Y redoes)"],
   [["Ctrl", "S"], "Save"],
   [["Ctrl", "Enter"], "Save & Next"],
   [["Alt", "↑ ↓"], "Previous / next video"],
+  [["Q", "T"], "Hide queue / labels panel"],
   [["Ctrl", "K"], "Search projects"],
 ];
 
@@ -287,6 +386,15 @@ function Item({ n, children }: { n: number; children: React.ReactNode }) {
       <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium tabular-nums">
         {n}
       </span>
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function Bullet({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-yellow-400" />
       <span>{children}</span>
     </li>
   );

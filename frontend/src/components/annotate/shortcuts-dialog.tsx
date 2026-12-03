@@ -22,7 +22,7 @@ const GROUPS: { title: string; items: [string[], string][] }[] = [
   {
     title: "Tagging",
     items: [
-      [["Enter"], "Capture timestamp / update event"],
+      [["Enter"], "Capture timestamp / update event (moves it to the playhead)"],
       [["M"], "Capture timestamp"],
       [["B"], "Draw a box (again: save it, draw another)"],
       [["1–9"], "Toggle checkbox"],

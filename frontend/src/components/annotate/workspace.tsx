@@ -420,6 +420,8 @@ function Workspace({
     setDraft((d) => reconcileDraft(d, schema));
   }
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The edited event's time, as typed in the timeline (applied with the rest of the edit). Null: unchanged.
+  const [editTime, setEditTime] = useState<number | null>(null);
   const [preEditDraft, setPreEditDraft] = useState<DraftValues | null>(null);
   // The bounding box for the next capture (or the event being edited) and the frame it was drawn on,
   // plus box mode (drawing on the paused frame).
@@ -449,6 +451,7 @@ function Workspace({
     setDirty(false);
     setShowRequiredLabels(false);
     setEditingId(null);
+    setEditTime(null);
     setPreEditDraft(null);
     setPreEditBox(null);
   }
@@ -460,6 +463,8 @@ function Workspace({
   const activeVideo = videos.find((v) => v.key === activeKey) ?? null;
   const editingIndex = editingId ? events.findIndex((e) => e.id === editingId) : -1;
   const editing = editingIndex >= 0 ? { event: events[editingIndex], index: editingIndex } : null;
+  // Where the edited event will be once the edit is applied.
+  const editAt = editing ? (editTime ?? editing.event.timestamp) : null;
 
   /** Count a content change. The state copy is rendered together with `events`/`labels`, so a save can
    * record exactly which version its content is (versionRef alone may already be ahead of a render). */
@@ -531,6 +536,7 @@ function Workspace({
     setLabels({});
     setShowRequiredLabels(false);
     setEditingId(null);
+    setEditTime(null);
     setPreEditDraft(null);
     setDraftBox(null);
     setPreEditBox(null);
@@ -652,6 +658,7 @@ function Workspace({
     if (editingId) {
       // The edited event may have changed or gone: leave edit mode and restore the capture values.
       setEditingId(null);
+      setEditTime(null);
       setShowRequired(false);
       setDraft(preEditDraft ?? emptyDraft(schema));
       setPreEditDraft(null);
@@ -949,7 +956,7 @@ function Workspace({
   const startEdit = (ev: AnnotationEvent) => {
     if (editingId === ev.id) {
       playerRef.current?.pause();
-      playerRef.current?.seek(ev.timestamp);
+      playerRef.current?.seek(editAt ?? ev.timestamp);
       return;
     }
     if (editingId) {
@@ -959,6 +966,7 @@ function Workspace({
       setPreEditBox(draftBox);
     }
     setEditingId(ev.id);
+    setEditTime(null);
     setDraft({
       event_name: ev.event_name,
       checkboxes: { ...ev.checkboxes },
@@ -974,6 +982,7 @@ function Workspace({
 
   const exitEdit = () => {
     setEditingId(null);
+    setEditTime(null);
     setShowRequired(false);
     setDraft(preEditDraft ?? emptyDraft(schema));
     setPreEditDraft(null);
@@ -992,8 +1001,8 @@ function Workspace({
       return;
     }
     player.pause();
-    const anchor = draftBox?.time ?? editing?.event.timestamp;
-    if (anchor !== undefined) player.seek(anchor);
+    const anchor = draftBox?.time ?? editAt;
+    if (anchor != null) player.seek(anchor);
     setBoxMode(true);
   };
 
@@ -1023,11 +1032,11 @@ function Workspace({
       if (!applyEdit()) return;
       exitEdit();
       remember("box");
-      setDraftBox({ box, time: editing.event.timestamp });
+      setDraftBox({ box, time: editAt ?? editing.event.timestamp });
       setBoxMode(true);
       return;
     }
-    const time = editing ? editing.event.timestamp : round3(playerRef.current?.getTime() ?? 0);
+    const time = editAt ?? round3(playerRef.current?.getTime() ?? 0);
     remember("box");
     setDraftBox({ box, time });
   };
@@ -1074,16 +1083,19 @@ function Workspace({
   const undo = () => stepHistory(undoStack, redoStack);
   const redo = () => stepHistory(redoStack, undoStack);
 
-  /** Write the edit into its event (only when something changed). False when required fields are empty. */
-  const applyEdit = (): boolean => {
+  /** Write the edit into its event (only when something changed). False when required fields are empty.
+   * `time`: move the event there; otherwise to the time typed in the timeline, if any. */
+  const applyEdit = (time?: number): boolean => {
     if (!editingId || !requiredFilled()) return false;
     const id = editingId;
     const current = events.find((e) => e.id === id);
     if (!current) return true;
     const values = fullValues(draft);
+    const at = round3(time ?? editTime ?? current.timestamp);
     // Merge over the stored event so values for fields no longer in the schema are kept.
     const next: AnnotationEvent = {
       ...current,
+      ...(at !== current.timestamp && { timestamp: at, frame: frameAt(at, fps) }),
       event_name: values.event_name,
       note: values.note,
       box: draftBox?.box ?? null,
@@ -1097,10 +1109,30 @@ function Workspace({
     return true;
   };
 
-  const updateEvent = () => {
-    if (!editingId || !applyEdit()) return;
+  /** Finish the edit. `atPlayhead` (Enter / the Update button): also move the event to the playhead, so
+   * scrubbing to another moment and pressing Enter re-times it. Left where it was (or where it was typed)
+   * when the playhead is still on that frame. */
+  const updateEvent = (atPlayhead = false) => {
+    if (!editingId) return;
+    let time: number | undefined;
+    const player = playerRef.current;
+    if (atPlayhead && player && editAt != null) {
+      const t = player.getTime();
+      if (Math.abs(t - editAt) >= 0.5 / fps) time = t;
+    }
+    if (!applyEdit(time)) return;
     setFlashId(editingId);
     exitEdit();
+  };
+
+  /** A new time typed for the edited event: show that frame (and keep its box with it). */
+  const changeEditTime = (t: number) => {
+    if (!editingId) return;
+    const at = round3(t);
+    setEditTime(at);
+    setDraftBox((b) => b && { ...b, time: at });
+    playerRef.current?.pause();
+    playerRef.current?.seek(at);
   };
 
   const deleteEvent = (ev: AnnotationEvent) => {
@@ -1397,7 +1429,7 @@ function Workspace({
         case "Enter":
         case "m":
         case "M":
-          return void (editingId ? updateEvent() : capture());
+          return void (editingId ? updateEvent(true) : capture());
         case "Delete":
         case "Backspace":
           if (!editing) return false;
@@ -1439,7 +1471,9 @@ function Workspace({
     },
     {
       allowInInputs: (e) =>
-        e.key === "Escape" || ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "s" || e.key === "Enter")),
+        // A box that handles Escape itself (the event time) gets it first.
+        (e.key === "Escape" && !(e.target as HTMLElement).hasAttribute("data-own-escape")) ||
+        ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "s" || e.key === "Enter")),
     },
   );
 
@@ -1674,6 +1708,9 @@ function Workspace({
                 onSeek={seekTo}
                 onEdit={startEdit}
                 onDelete={deleteEvent}
+                editTime={editAt}
+                maxTime={() => playerRef.current?.getDuration() ?? 0}
+                onEditTime={changeEditTime}
               />
             </>
           )}
@@ -1710,7 +1747,8 @@ function Workspace({
             onPrefsChange={(p) => prefsStore.write({ ...prefs, ...p })}
             disabled={!ready}
             onCapture={capture}
-            onUpdate={updateEvent}
+            onUpdate={() => updateEvent(true)}
+            editTime={editAt}
             onCancelEdit={exitEdit}
             onDelete={() => editing && deleteEvent(editing.event)}
             dirty={dirty}
@@ -1727,7 +1765,7 @@ function Workspace({
         {!prefs.panelOpen && (
           <TagRail
             onExpand={togglePanel}
-            onCapture={editingId ? updateEvent : capture}
+            onCapture={editingId ? () => updateEvent(true) : capture}
             onSave={saveOnly}
             onSaveNext={saveAndNext}
             canCapture={ready}

@@ -1,12 +1,13 @@
 "use client";
 
 import { ListVideo, Pencil, SquareDashed, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { eventColor } from "@/lib/colors";
-import { formatTime } from "@/lib/format";
+import { formatTime, parseTime } from "@/lib/format";
 import { formatValue, isEmptyValue, videoFields } from "@/lib/schema";
 import { type TimeStore, useTimeSelector } from "@/lib/time-store";
 import type { AnnotationEvent, LabelSchema, LabelValue } from "@/lib/types";
@@ -23,6 +24,11 @@ interface Props {
   onSeek: (ev: AnnotationEvent) => void;
   onEdit: (ev: AnnotationEvent) => void;
   onDelete: (ev: AnnotationEvent) => void;
+  /** Time of the event being edited (it may differ from its saved timestamp until the edit is applied). */
+  editTime: number | null;
+  /** Video length, the latest time that can be typed (0: unknown, no limit). */
+  maxTime: () => number;
+  onEditTime: (t: number) => void;
 }
 
 /** Chronological log of events for the active video. Assumes `events` is sorted by time. */
@@ -36,6 +42,9 @@ export function EventList({
   onSeek,
   onEdit,
   onDelete,
+  editTime,
+  maxTime,
+  onEditTime,
 }: Props) {
   const labels = Object.fromEntries(schema.fields.map((f) => [f.key, f.label]));
   const flashRef = useRef<HTMLDivElement>(null);
@@ -97,14 +106,18 @@ export function EventList({
             <span className="w-6 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">
               {i + 1}
             </span>
-            <button
-              type="button"
-              onClick={() => onSeek(ev)}
-              className="shrink-0 rounded px-1.5 py-0.5 font-mono text-xs tabular-nums hover:bg-muted"
-              title={`Jump to ${formatTime(ev.timestamp)}${ev.frame != null ? ` (frame ${ev.frame})` : ""}`}
-            >
-              {formatTime(ev.timestamp)}
-            </button>
+            {selected && editTime != null ? (
+              <TimeInput value={editTime} max={maxTime} onChange={onEditTime} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSeek(ev)}
+                className="shrink-0 rounded px-1.5 py-0.5 font-mono text-xs tabular-nums hover:bg-muted"
+                title={`Jump to ${formatTime(ev.timestamp)}${ev.frame != null ? ` (frame ${ev.frame})` : ""}`}
+              >
+                {formatTime(ev.timestamp)}
+              </button>
+            )}
             <span
               className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: eventColor(ev.event_name, schema.event_types) }}
@@ -160,6 +173,87 @@ export function EventList({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The edited event's time, typed in. Applied on Enter or when leaving the box; a value that isn't a time
+ * (or lies outside the video) is refused and the box goes back to the current time.
+ */
+function TimeInput({
+  value,
+  max: getMax,
+  onChange,
+}: {
+  value: number;
+  max: () => number;
+  onChange: (t: number) => void;
+}) {
+  const [text, setText] = useState(() => formatTime(value));
+  // Follow the time when it changes from elsewhere (derived-state pattern, no effect needed).
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(formatTime(value));
+  }
+  const [invalid, setInvalid] = useState(false);
+  // Escape leaves the box without applying what was typed.
+  const discard = useRef(false);
+
+  const commit = () => {
+    if (discard.current) {
+      discard.current = false;
+      return;
+    }
+    const t = parseTime(text);
+    const max = getMax();
+    if (t === null || (max > 0 && t > max + 0.001)) {
+      toast.error(t === null ? "That isn't a time" : "That's past the end of the video", {
+        description: `Type it like ${formatTime(value)} (minutes:seconds.milliseconds)${max > 0 ? `, up to ${formatTime(max)}` : ""}.`,
+      });
+      setText(formatTime(value));
+      setInvalid(false);
+      return;
+    }
+    setInvalid(false);
+    setText(formatTime(t));
+    if (Math.abs(t - value) >= 0.0005) onChange(t);
+  };
+
+  return (
+    <input
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        setInvalid(parseTime(e.target.value) === null);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Revert only; a second Escape (outside the box) cancels the whole edit as usual.
+          e.preventDefault();
+          discard.current = true;
+          setText(formatTime(value));
+          setInvalid(false);
+          e.currentTarget.blur();
+          return;
+        }
+        if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        e.currentTarget.blur(); // applies it (onBlur), and hands Enter back to the shortcuts
+      }}
+      onFocus={(e) => e.currentTarget.select()}
+      data-own-escape=""
+      spellCheck={false}
+      inputMode="decimal"
+      aria-label="Event time"
+      title="Type a new time (minutes:seconds.milliseconds), then press Enter"
+      className={cn(
+        "w-[5.75rem] shrink-0 rounded border bg-background px-1.5 py-0.5 font-mono text-xs tabular-nums outline-none",
+        "border-blue-500/50 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30",
+        invalid && "border-destructive focus:border-destructive focus:ring-destructive/30",
+      )}
+    />
   );
 }
 

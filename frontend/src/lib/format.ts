@@ -12,6 +12,22 @@ export function formatTime(seconds: number, opts: { ms?: boolean } = {}): string
   return ms ? `${withH}.${msPart}` : withH;
 }
 
+/**
+ * The reverse of formatTime: "01:23.457", "1:01:23.457", "83.457" or "83" -> seconds. Null when the text
+ * isn't a time (minutes and seconds past 59 are refused once a larger unit is given).
+ */
+export function parseTime(text: string): number | null {
+  const parts = text.trim().split(":");
+  if (parts.length > 3 || parts.some((p) => p === "")) return null;
+  const last = parts.pop()!;
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(last) || !parts.every((p) => /^\d+$/.test(p))) return null;
+  const seconds = Number(last);
+  const [h, m] = parts.length === 2 ? parts.map(Number) : [0, parts.length === 1 ? Number(parts[0]) : 0];
+  if (parts.length >= 1 && seconds >= 60) return null;
+  if (parts.length === 2 && m >= 60) return null;
+  return h * 3600 + m * 60 + seconds;
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null) return "";
   const units = ["B", "KB", "MB", "GB", "TB"];

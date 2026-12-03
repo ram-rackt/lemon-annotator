@@ -244,7 +244,7 @@ grouped by project; see [Workspaces and coaches](#workspaces-and-coaches).
 | `Shift` + `←` / `→` | Back / forward 1 second |
 | `J` / `L` | Back / forward by the skip interval (default 5 s) |
 | `[` / `]` | Slower / faster |
-| `Enter` / `M` | Capture timestamp, or update the event being edited |
+| `Enter` / `M` | Capture timestamp, or update the event being edited (moving it to the playhead if you've scrubbed elsewhere; you can also type a new time in its timeline row) |
 | `B` | Draw a bounding box on the paused frame (`Esc` stops); it's saved with the next capture. With a box drawn, `B` saves it and starts another on the same frame (each box is its own timeline event, in its own colour) |
 | `1`–`9` | Toggle the first nine checkboxes / choice options |
 | `Shift` + `1`–`9` | Set event type (`Shift` + `0` clears it) |

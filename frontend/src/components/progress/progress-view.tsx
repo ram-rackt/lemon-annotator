@@ -12,7 +12,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 // TEST DATA: hard-coded copies of the project cards' numbers, to try the page out. Replace with real
 // per-project counts before relying on it.
 const FOLDERS = [
-  { name: "Youtube Playlist", completed: 43, total: 58 },
+  { name: "Youtube Playlist", completed: 47, total: 58 },
   { name: "Backhand rear court", completed: 41, total: 41 },
   { name: "OverHead", completed: 7, total: 7 },
   { name: "Backhand front", completed: 156, total: 156 },

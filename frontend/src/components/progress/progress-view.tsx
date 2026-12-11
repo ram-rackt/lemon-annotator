@@ -17,7 +17,7 @@ const FOLDERS = [
   { name: "OverHead", completed: 7, total: 7 },
   { name: "Backhand front", completed: 194, total: 194 },
   { name: "Forehand Front", completed: 197, total: 197 },
-  { name: "Forehand Rear", completed: 138, total: 248 },
+  { name: "Forehand Rear", completed: 248, total: 248 },
 ];
 
 /** The Progress tab: how many videos are done in total and in each folder. For the team and coaches (the
